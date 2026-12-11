@@ -411,8 +411,7 @@ export default function CompanyForm() {
         );
         const payload = {
             ...cleaned,
-            sector_id: cleaned.sector_id ? Number(cleaned.sector_id) : null,
-            creation_year: cleaned.creation_year ? Number(cleaned.creation_year) : null,
+            sector_id: cleaned.sector_id || null,
             confidence_score: cleaned.confidence_score ? Number(cleaned.confidence_score) : 85,
             status: (cleaned.status || 'actif').toLowerCase(),
         };
