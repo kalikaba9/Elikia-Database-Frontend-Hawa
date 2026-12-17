@@ -1,5 +1,6 @@
+
 // Responsable : Assane
-// Appels API : GET /companies?..., GET /companies/export?...  (voir components/repertoire/api.js)
+// Appels API : GET /companies?..., GET /companies/export?... (voir components/repertoire/api.js)
 // Le titre de la page est déjà affiché dans la barre du haut (Topbar).
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
@@ -29,44 +30,57 @@ export default function Repertoire() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [reloadKey, setReloadKey] = useState(0);
-  const [notice, setNotice] = useState(null); // { type: 'success' | 'error', message }
+  const [notice, setNotice] = useState(null);
   const { isAdmin } = useAuth();
   const [selected, setSelected] = useState(() => new Set());
+
   // Ajout des entreprises cochées à une liste (Mes listes)
   const [listModal, setListModal] = useState(false);
   const [toast, setToast] = useState(null);
   const closeToast = useCallback(() => setToast(null), []);
+
   const toggleOne = (id) => setSelected((prev) => {
     const next = new Set(prev);
     next.has(id) ? next.delete(id) : next.add(id);
     return next;
   });
+
   const toggleAll = () => setSelected((prev) => {
     const ids = result.items.map((c) => c.id);
     return ids.every((id) => prev.has(id)) ? new Set() : new Set(ids);
   });
 
-  // Suppression (une entreprise ou toute la sélection) : confirmation dans une modale
-  const [toDelete, setToDelete] = useState(null); // tableau d'entreprises à supprimer, ou null
+  // Suppression : confirmation dans une modale
+  const [toDelete, setToDelete] = useState(null);
   const [deleting, setDeleting] = useState(false);
-  const closeDelete = useCallback(() => { if (!deleting) setToDelete(null); }, [deleting]);
+  const closeDelete = useCallback(() => {
+    if (!deleting) setToDelete(null);
+  }, [deleting]);
 
   const handleDelete = (c) => setToDelete([c]);
-  const askDeleteSelected = () => setToDelete(result.items.filter((c) => selected.has(c.id)));
+  const askDeleteSelected = () =>
+    setToDelete(result.items.filter((c) => selected.has(c.id)));
 
   async function confirmDelete() {
     const list = toDelete;
     setDeleting(true);
-    const results = await Promise.allSettled(list.map((c) => deleteCompany(c.id)));
+
+    const results = await Promise.allSettled(
+      list.map((c) => deleteCompany(c.id))
+    );
+
     setDeleting(false);
     setToDelete(null);
 
     const failed = results.filter((r) => r.status === 'rejected');
     const done = list.length - failed.length;
+
     if (failed.length === 0) {
       setNotice({
         type: 'success',
-        message: list.length === 1 ? `« ${list[0].name} » a été supprimée.` : `${done} entreprises ont été supprimées.`,
+        message: list.length === 1
+          ? `« ${list[0].name} » a été supprimée.`
+          : `${done} entreprises ont été supprimées.`,
       });
     } else {
       setNotice({
@@ -74,24 +88,27 @@ export default function Repertoire() {
         message: `${done} supprimée(s), ${failed.length} impossible(s) : ${getErrorMessage(failed[0].reason)}`,
       });
     }
+
     setSelected(new Set());
     setReloadKey((k) => k + 1);
   }
 
-  // Nombre de filtres actifs (la recherche texte n'est pas comptée : elle a sa propre barre)
+  // Nombre de filtres actifs
   const activeFilterCount = useMemo(
-    () => Object.entries(filters).filter(([k, v]) => k !== 'q' && v !== DEFAULT_FILTERS[k]).length,
+    () => Object.entries(filters).filter(
+      ([k, v]) => k !== 'q' && v !== DEFAULT_FILTERS[k]
+    ).length,
     [filters]
   );
+
   const hasCriteria = activeFilterCount > 0 || filters.q !== '';
 
-  // Panneau ouvert d'office sur grand écran ou si des filtres sont déjà dans l'URL
+  // Panneau ouvert d'office sur grand écran
   const [showFilters, setShowFilters] = useState(
     () => activeFilterCount > 0 || window.matchMedia('(min-width: 1024px)').matches
   );
 
-  // Chargement de la liste à chaque changement de filtre ou de page.
-  // Le cleanup annule la requête précédente : une réponse lente ne peut pas écraser une plus récente.
+  // Chargement de la liste à chaque changement de filtre ou de page
   useEffect(() => {
     const controller = new AbortController();
     setLoading(true);
@@ -112,9 +129,11 @@ export default function Repertoire() {
     return () => controller.abort();
   }, [filters, page, reloadKey]);
 
-  // Page hors limites (ex : URL partagée, ou filtres qui réduisent les résultats) -> retour page 1
+  // Page hors limites : retour à la page 1
   useEffect(() => {
-    if (!loading && !error && page > 1 && result.items.length === 0) setPage(1);
+    if (!loading && !error && page > 1 && result.items.length === 0) {
+      setPage(1);
+    }
   }, [loading, error, page, result.items.length, setPage]);
 
   // Remonte en haut de la liste quand on change de page
@@ -122,26 +141,31 @@ export default function Repertoire() {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }, [page]);
 
-  // Le message d'export disparaît tout seul
+  // Le message disparaît automatiquement
   useEffect(() => {
     if (!notice) return;
     const timer = setTimeout(() => setNotice(null), 6000);
     return () => clearTimeout(timer);
   }, [notice]);
 
-  // Export : réservé aux utilisateurs connectés (toute la page l'est déjà).
-  // Si l'export doit être réservé aux admins : const { isAdmin } = useAuth(); et afficher selon isAdmin.
   const totalPages = Math.max(1, result.totalPages);
 
   return (
     <div className="space-y-5">
-      {/* Actions administrateur (déplacées depuis la sidebar) */}
+      {/* Actions réservées aux administrateurs */}
       {isAdmin && (
         <div className="flex flex-col sm:flex-row sm:justify-end gap-2">
-          <Link to="/admin/import" className="inline-flex items-center justify-center gap-2 h-11 px-5 rounded-full border border-line bg-white text-sm font-medium text-ink hover:bg-slate-50">
+          <Link
+            to="/admin/import"
+            className="inline-flex items-center justify-center gap-2 h-11 px-5 rounded-full border border-line bg-white text-sm font-medium text-ink hover:bg-slate-50"
+          >
             <Upload size={18} /> Import CSV
           </Link>
-          <Link to="/entreprises/nouveau" className="inline-flex items-center justify-center gap-2 h-11 px-5 rounded-full bg-elikia text-white text-sm font-medium hover:bg-elikia-dark">
+
+          <Link
+            to="/entreprises/nouveau"
+            className="inline-flex items-center justify-center gap-2 h-11 px-5 rounded-full bg-elikia text-white text-sm font-medium hover:bg-elikia-dark"
+          >
             <PlusCircle size={18} /> Ajouter une entreprise
           </Link>
         </div>
@@ -157,10 +181,17 @@ export default function Repertoire() {
           canReset={hasCriteria}
           onReset={reset}
         >
-          <ExportButton filters={filters} total={result.total} selectedIds={[...selected]} onResult={setNotice} />
+          <ExportButton
+            filters={filters}
+            total={result.total}
+            selectedIds={[...selected]}
+            onResult={setNotice}
+          />
         </SearchBar>
 
-        {showFilters && <FilterPanel filters={filters} onChange={setFilter} />}
+        {showFilters && (
+          <FilterPanel filters={filters} onChange={setFilter} />
+        )}
       </Card>
 
       {notice && (
@@ -172,7 +203,9 @@ export default function Repertoire() {
               : 'border-elikia/30 bg-elikia-light text-elikia-dark'
           }`}
         >
-          {notice.type === 'error' ? <AlertCircle size={16} /> : <CheckCircle2 size={16} />}
+          {notice.type === 'error'
+            ? <AlertCircle size={16} />
+            : <CheckCircle2 size={16} />}
           {notice.message}
         </div>
       )}
@@ -183,6 +216,7 @@ export default function Repertoire() {
             <span className="font-semibold text-navy">{result.total}</span>{' '}
             entreprise{result.total > 1 ? 's' : ''} trouvée{result.total > 1 ? 's' : ''}
           </p>
+
           <div className="flex items-center gap-3">
             {selected.size > 0 && (
               <button
@@ -193,6 +227,7 @@ export default function Repertoire() {
                 <FolderPlus size={16} /> Ajouter {selected.size} à une liste
               </button>
             )}
+
             {isAdmin && selected.size > 0 && (
               <button
                 type="button"
@@ -202,7 +237,10 @@ export default function Repertoire() {
                 <Trash2 size={16} /> Supprimer {selected.size}
               </button>
             )}
-            {result.total > 0 && <p>Page {Math.min(page, totalPages)} sur {totalPages}</p>}
+
+            {result.total > 0 && (
+              <p>Page {Math.min(page, totalPages)} sur {totalPages}</p>
+            )}
           </div>
         </div>
       )}
@@ -210,10 +248,20 @@ export default function Repertoire() {
       <section className="bg-white rounded-xl border border-line overflow-hidden">
         {error ? (
           <div className="py-14 px-6 text-center max-w-md mx-auto">
-            <AlertCircle size={36} className="mx-auto text-red-400" aria-hidden="true" />
-            <h3 className="mt-3 font-serif text-xl text-navy">Chargement impossible</h3>
+            <AlertCircle
+              size={36}
+              className="mx-auto text-red-400"
+              aria-hidden="true"
+            />
+            <h3 className="mt-3 font-serif text-xl text-navy">
+              Chargement impossible
+            </h3>
             <p className="mt-1 text-sm text-slate-500">{error}</p>
-            <Button type="button" className="mt-5" onClick={() => setReloadKey((k) => k + 1)}>
+            <Button
+              type="button"
+              className="mt-5"
+              onClick={() => setReloadKey((k) => k + 1)}
+            >
               <RefreshCw size={16} aria-hidden="true" />
               Réessayer
             </Button>
@@ -221,12 +269,24 @@ export default function Repertoire() {
         ) : (
           <>
             <CompanyTable
-              companies={result.items} loading={loading} onReset={reset} canReset={hasCriteria}
-              selected={selected} onToggle={toggleOne} onToggleAll={toggleAll}
-              onDelete={handleDelete} isAdmin={isAdmin}
+              companies={result.items}
+              loading={loading}
+              onReset={reset}
+              canReset={hasCriteria}
+              selected={selected}
+              onToggle={toggleOne}
+              onToggleAll={toggleAll}
+              onDelete={handleDelete}
+              isAdmin={isAdmin}
             />
+
             {result.total > 0 && (
-              <Pagination page={page} totalPages={totalPages} total={result.total} onChange={setPage} />
+              <Pagination
+                page={page}
+                totalPages={totalPages}
+                total={result.total}
+                onChange={setPage}
+              />
             )}
           </>
         )}
@@ -236,28 +296,56 @@ export default function Repertoire() {
         open={listModal}
         onClose={() => setListModal(false)}
         companyIds={[...selected]}
-        onDone={(res) => { setToast(addResultToast(res)); setSelected(new Set()); }}
+        onDone={(res) => {
+          setToast(addResultToast(res));
+          setSelected(new Set());
+        }}
       />
+
       <Modal
         open={!!toDelete}
         onClose={closeDelete}
         tone="red"
         icon={Trash2}
         size="sm"
-        title={toDelete?.length > 1 ? `Supprimer ${toDelete.length} entreprises ?` : "Supprimer l'entreprise ?"}
+        title={
+          toDelete?.length > 1
+            ? `Supprimer ${toDelete.length} entreprises ?`
+            : "Supprimer l'entreprise ?"
+        }
         description="Cette action est définitive : les fiches seront retirées du répertoire et des listes."
       >
         {toDelete && (
           <ul className="max-h-48 overflow-y-auto rounded-2xl border border-line divide-y divide-line text-sm">
             {toDelete.map((c) => (
-              <li key={c.id} className="px-4 py-2.5 font-medium text-ink truncate">{c.name}</li>
+              <li
+                key={c.id}
+                className="px-4 py-2.5 font-medium text-ink truncate"
+              >
+                {c.name}
+              </li>
             ))}
           </ul>
         )}
+
         <div className="mt-6 flex flex-col-reverse sm:flex-row sm:justify-end gap-2">
-          <Button type="button" variant="secondary" onClick={closeDelete} disabled={deleting}>Annuler</Button>
-          <Button type="button" variant="danger" onClick={confirmDelete} disabled={deleting}>
-            <Trash2 size={16} /> {deleting ? 'Suppression...' : 'Supprimer'}
+          <Button
+            type="button"
+            variant="secondary"
+            onClick={closeDelete}
+            disabled={deleting}
+          >
+            Annuler
+          </Button>
+
+          <Button
+            type="button"
+            variant="danger"
+            onClick={confirmDelete}
+            disabled={deleting}
+          >
+            <Trash2 size={16} />
+            {deleting ? 'Suppression...' : 'Supprimer'}
           </Button>
         </div>
       </Modal>

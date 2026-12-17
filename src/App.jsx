@@ -1,3 +1,4 @@
+
 // Routes de l'application (fichier partagé, géré par Rama)
 import { Routes, Route } from 'react-router-dom';
 import Layout from './components/layout/Layout.jsx';
@@ -9,6 +10,7 @@ import Register from './pages/Register.jsx';
 import AdminLogin from './pages/AdminLogin.jsx';
 import Dashboard from './pages/Dashboard.jsx';
 import Repertoire from './pages/Repertoire.jsx';
+import RepertoireMongo from './pages/RepertoireMongo.jsx';
 import Fiche from './pages/Fiche.jsx';
 import CompanyForm from './pages/CompanyForm.jsx';
 import Import from './pages/Import.jsx';
@@ -34,6 +36,7 @@ export default function App() {
         <Route element={<Layout />}>
           <Route path="/tableau-de-bord" element={<Dashboard />} />
           <Route path="/entreprises" element={<Repertoire />} />
+          <Route path="/entreprises-mongo" element={<RepertoireMongo />} />
           <Route path="/entreprises/:id" element={<Fiche />} />
           <Route path="/listes" element={<MesListes />} />
           <Route path="/listes/:id" element={<ListeDetail />} />
@@ -41,10 +44,13 @@ export default function App() {
           <Route path="/messages" element={<Messages />} />
           <Route path="/messages/:id" element={<Messages />} />
 
+          {/* Accessible à tous les utilisateurs connectés */}
+          <Route path="/entreprises/nouveau" element={<CompanyForm />} />
+          <Route path="/entreprises/:id/modifier" element={<CompanyForm />} />
+          <Route path="/admin/import" element={<Import />} />
+
+          {/* Réservé aux administrateurs */}
           <Route element={<ProtectedRoute adminOnly />}>
-            <Route path="/entreprises/nouveau" element={<CompanyForm />} />
-            <Route path="/entreprises/:id/modifier" element={<CompanyForm />} />
-            <Route path="/admin/import" element={<Import />} />
             <Route path="/admin/utilisateurs" element={<Utilisateurs />} />
           </Route>
         </Route>
