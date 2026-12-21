@@ -356,6 +356,7 @@ export default function Fiche() {
                         </div>
                     </Card>
 
+                {isAdmin && (
                     <Card
                         tone="amber"
                         divider
@@ -364,6 +365,7 @@ export default function Fiche() {
                     >
                         <p className="text-[11px] text-gray-500">{company.notes || 'Aucune note interne enregistrée.'}</p>
                     </Card>
+                )}
                 </div>
             </div>
         </div>
